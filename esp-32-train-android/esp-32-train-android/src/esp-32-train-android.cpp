@@ -10,6 +10,18 @@
 #include "interface.h"
 #include "servo_control.h"
 
+// Forward declarations for proper C++ support
+String loadSavedWifiSsid();
+String loadSavedWifiPass();
+bool connectToIntranet();
+void startAccessPoint();
+void showNetworkStatus();
+String wifiConfigPageHtml(const String& message = "");
+void handleWifiConfig();
+void handleWifiReset();
+void setup();
+void loop();
+
 // Инициализация глобального железа
 Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40);
 Preferences prefs;
@@ -86,7 +98,7 @@ bool isDivergent = false;
 bool isCalibrationMode = false;
 int currentLivePos = 90;
 
-String wifiConfigPageHtml(const String& message = "") {
+String wifiConfigPageHtml(const String& message) {
   String html = "";
   html += "<html><head><meta name='viewport' content='width=device-width,initial-scale=1.0'></head><body style='font-family:Arial;background:#111;color:#fff;padding:24px;max-width:420px;margin:0 auto'>";
   html += "<h2 style='color:#00ffcc'>WiFi Setup</h2>";
