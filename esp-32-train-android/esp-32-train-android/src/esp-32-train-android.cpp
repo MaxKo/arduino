@@ -247,10 +247,11 @@ void loop() {
   server.handleClient();
   webSocket.loop();
   
-  // Обновление таймера статуса (раз в секунду)
+  // Обновление таймера статуса и экрана (раз в секунду)
   static unsigned long lastUpdate = 0;
   if (millis() - lastUpdate > 1000) {
     broadcastStatus();
+    showNetworkStatus();  // Обновляем экран с текущим IP и командой
     lastUpdate = millis();
   }
 }
