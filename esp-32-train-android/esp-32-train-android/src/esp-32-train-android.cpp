@@ -50,7 +50,14 @@ bool connectToIntranet() {
   savedWifiSsid = loadSavedWifiSsid();
   savedWifiPass = loadSavedWifiPass();
 
+  Serial.println("=== WiFi Connection Attempt ===");
+  Serial.print("Saved SSID: ");
+  Serial.println(savedWifiSsid.length() > 0 ? savedWifiSsid : "(empty)");
+  Serial.print("Saved Pass: ");
+  Serial.println(savedWifiPass.length() > 0 ? "***" : "(empty)");
+
   if (savedWifiSsid.length() == 0 || savedWifiPass.length() == 0) {
+    Serial.println("No saved WiFi credentials. Will use AP mode.");
     return false;
   }
 
@@ -58,13 +65,28 @@ bool connectToIntranet() {
   WiFi.begin(savedWifiSsid.c_str(), savedWifiPass.c_str());
 
   unsigned long start = millis();
+  Serial.println("Connecting to WiFi...");
+  
+  int attempt = 0;
   while (millis() - start < 15000) {
-    if (WiFi.status() == WL_CONNECTED) {
+    int status = WiFi.status();
+    Serial.print(".");
+    
+    if (status == WL_CONNECTED) {
+      Serial.println("\n✓ Connected!");
+      Serial.print("IP: ");
+      Serial.println(WiFi.localIP());
       return true;
     }
+    
     delay(250);
+    attempt++;
+    if (attempt % 8 == 0) {
+      Serial.printf(" [%ds] Status: %d\n", (millis() - start) / 1000, status);
+    }
   }
 
+  Serial.println("\n✗ WiFi connection timeout");
   return false;
 }
 

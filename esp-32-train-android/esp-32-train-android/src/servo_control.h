@@ -54,6 +54,8 @@ inline void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t
       currentLivePos = isDivergent ? posDivergent : posStraight;
       pwm.setPWM(SERVO_CHANNEL, 0, angleToPulse(currentLivePos));
       lastCommand = isDivergent ? "Toggle: Div" : "Toggle: Str";
+      Serial.print("CMD: ");
+      Serial.println(lastCommand);
     }
     else if (msg.indexOf("\"cmd\":\"mode\"") >= 0) {
       isCalibrationMode = !isCalibrationMode;
@@ -62,12 +64,16 @@ inline void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t
         currentLivePos = isDivergent ? posDivergent : posStraight;
         pwm.setPWM(SERVO_CHANNEL, 0, angleToPulse(currentLivePos));
       }
+      Serial.print("CMD: ");
+      Serial.println(lastCommand);
     }
     else if (msg.indexOf("\"cmd\":\"slide\"") >= 0 && isCalibrationMode) {
       int idx = msg.indexOf("\"val\":") + 6;
       currentLivePos = msg.substring(idx, msg.indexOf("}", idx)).toInt();
       pwm.setPWM(SERVO_CHANNEL, 0, angleToPulse(currentLivePos));
       lastCommand = "Slide: " + String(currentLivePos) + "°";
+      Serial.print("CMD: ");
+      Serial.println(lastCommand);
     }
     else if (msg.indexOf("\"cmd\":\"savePoint\"") >= 0 && isCalibrationMode) {
       if (msg.indexOf("\"type\":\"straight\"") >= 0) {
@@ -79,6 +85,8 @@ inline void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t
         prefs.putInt("posD", posDivergent);
         lastCommand = "Save Div: " + String(posDivergent) + "°";
       }
+      Serial.print("CMD: ");
+      Serial.println(lastCommand);
     }
     broadcastStatus();
   }
