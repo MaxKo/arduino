@@ -1,6 +1,9 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <Wire.h>
+
+#define USER_SETUP_LOADED
+#include "User_Setup.h"
 #include <TFT_eSPI.h>
 
 // Подключаем наши созданные модули из соседних вкладок
@@ -26,6 +29,9 @@ bool isCalibrationMode = false;
 int currentLivePos = 90;
 
 void setup() {
+  pinMode(TFT_BL, OUTPUT);
+  digitalWrite(TFT_BL, TFT_BACKLIGHT_ON);
+
   // Настройка экрана LilyGO 1.14"
   tft.init();
   tft.setRotation(1);
