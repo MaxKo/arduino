@@ -21,6 +21,8 @@ extern int posDivergent;
 extern bool isDivergent;
 extern bool isCalibrationMode;
 extern int currentLivePos;
+extern String lastCommand;
+extern bool pca9685Status;
 
 // Исправленная математическая функция перевода градусов в импульсы
 inline int angleToPulse(int angle) {
@@ -51,9 +53,11 @@ inline void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t
       isDivergent = !isDivergent;
       currentLivePos = isDivergent ? posDivergent : posStraight;
       pwm.setPWM(SERVO_CHANNEL, 0, angleToPulse(currentLivePos));
+      lastCommand = isDivergent ? "Toggle: Div" : "Toggle: Str";
     }
     else if (msg.indexOf("\"cmd\":\"mode\"") >= 0) {
       isCalibrationMode = !isCalibrationMode;
+      lastCommand = isCalibrationMode ? "Mode: Calib" : "Mode: Work";
       if(!isCalibrationMode) { 
         currentLivePos = isDivergent ? posDivergent : posStraight;
         pwm.setPWM(SERVO_CHANNEL, 0, angleToPulse(currentLivePos));
@@ -62,15 +66,18 @@ inline void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t
     else if (msg.indexOf("\"cmd\":\"slide\"") >= 0 && isCalibrationMode) {
       int idx = msg.indexOf("\"val\":") + 6;
       currentLivePos = msg.substring(idx, msg.indexOf("}", idx)).toInt();
-      pwm.setPWM(SERVO_CHANNEL, 0, angleToPulse(currentLivePos)); 
+      pwm.setPWM(SERVO_CHANNEL, 0, angleToPulse(currentLivePos));
+      lastCommand = "Slide: " + String(currentLivePos) + "°";
     }
     else if (msg.indexOf("\"cmd\":\"savePoint\"") >= 0 && isCalibrationMode) {
       if (msg.indexOf("\"type\":\"straight\"") >= 0) {
         posStraight = currentLivePos;
         prefs.putInt("posS", posStraight);
+        lastCommand = "Save Str: " + String(posStraight) + "°";
       } else {
         posDivergent = currentLivePos;
         prefs.putInt("posD", posDivergent);
+        lastCommand = "Save Div: " + String(posDivergent) + "°";
       }
     }
     broadcastStatus();

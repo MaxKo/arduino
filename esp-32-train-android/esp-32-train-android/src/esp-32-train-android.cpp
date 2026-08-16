@@ -75,20 +75,60 @@ void startAccessPoint() {
 
 void showNetworkStatus() {
   tft.fillScreen(TFT_BLACK);
-  tft.setTextColor(TFT_GREEN, TFT_BLACK);
-  tft.drawString("H0 Modded Station", 10, 10, 2);
+  tft.setTextColor(TFT_CYAN, TFT_BLACK);
+  tft.drawString("H0 Station", 2, 2, 1);
 
+  // Статус WiFi и IP
+  int yPos = 16;
   if (WiFi.status() == WL_CONNECTED) {
     tft.setTextColor(TFT_GREEN, TFT_BLACK);
-    tft.drawString("WiFi: connected", 10, 40, 2);
+    tft.drawString("WiFi: OK", 2, yPos, 1);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.drawString(WiFi.localIP().toString(), 10, 70, 3);
+    yPos += 12;
+    tft.drawString(WiFi.localIP().toString(), 2, yPos, 1);
   } else {
     tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-    tft.drawString("WiFi: fallback AP", 10, 40, 2);
+    tft.drawString("WiFi: AP mode", 2, yPos, 1);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.drawString(WiFi.softAPIP().toString(), 10, 70, 3);
+    yPos += 12;
+    tft.drawString(WiFi.softAPIP().toString(), 2, yPos, 1);
   }
+
+  // Статус PCA9685 (проверяем I2C)
+  yPos += 12;
+  Wire.beginTransmission(0x40);
+  pca9685Status = (Wire.endTransmission() == 0);
+  
+  tft.setTextColor(pca9685Status ? TFT_GREEN : TFT_RED, TFT_BLACK);
+  tft.drawString(pca9685Status ? "PCA9685: OK" : "PCA9685: ERR", 2, yPos, 1);
+
+  // Последняя команда
+  yPos += 12;
+  tft.setTextColor(TFT_MAGENTA, TFT_BLACK);
+  tft.drawString("Cmd: ", 2, yPos, 1);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  String cmdDisplay = lastCommand;
+  if (cmdDisplay.length() > 18) {
+    cmdDisplay = cmdDisplay.substring(0, 18);
+  }
+  tft.drawString(cmdDisplay, 32, yPos, 1);
+
+  // Режим работы
+  yPos += 12;
+  tft.setTextColor(TFT_CYAN, TFT_BLACK);
+  String modeStr = isCalibrationMode ? "Mode: CALIB" : "Mode: WORK";
+  tft.drawString(modeStr, 2, yPos, 1);
+
+  // Текущее состояние
+  yPos += 12;
+  tft.setTextColor(isDivergent ? TFT_ORANGE : TFT_GREEN, TFT_BLACK);
+  String stateStr = isDivergent ? "State: Divergent" : "State: Straight";
+  tft.drawString(stateStr, 2, yPos, 1);
+
+  // Текущий угол
+  yPos += 12;
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.drawString("Angle: " + String(currentLivePos) + "\xF8", 2, yPos, 1);
 }
 
 // Выделение памяти под переменные
@@ -97,6 +137,8 @@ int posDivergent = 120;
 bool isDivergent = false;
 bool isCalibrationMode = false;
 int currentLivePos = 90;
+String lastCommand = "Init";
+bool pca9685Status = false;
 
 String wifiConfigPageHtml(const String& message) {
   String html = "";
