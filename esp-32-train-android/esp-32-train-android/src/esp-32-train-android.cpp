@@ -96,88 +96,53 @@ void startAccessPoint() {
 }
 
 void showNetworkStatus() {
+  static unsigned long lastDisplay = 0;
+  if (millis() - lastDisplay < 100) return;  // Не обновлять чаще чем 100мс
+  lastDisplay = millis();
+  
   tft.fillScreen(TFT_BLACK);
+  
+  // Заголовок
   tft.setTextColor(TFT_CYAN, TFT_BLACK);
-  tft.drawString("H0 Station", 2, 2, 1);
-
-  // Статус WiFi и IP
-  int yPos = 16;
-  int wifiStatus = WiFi.status();
+  tft.setTextSize(1);
+  tft.drawString("H0 Station", 0, 0);
   
-  Serial.print("Display update - WiFi Status: ");
-  Serial.print(wifiStatus);
-  Serial.print(" | lastCommand: ");
-  Serial.println(lastCommand);
-  
-  if (wifiStatus == WL_CONNECTED) {
-    tft.setTextColor(TFT_GREEN, TFT_BLACK);
-    tft.drawString("WiFi: OK", 2, yPos, 1);
+  // WiFi статус и IP
+  tft.setTextColor(TFT_GREEN, TFT_BLACK);
+  if (WiFi.status() == WL_CONNECTED) {
+    tft.drawString("WiFi: OK", 0, 12);
+    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+    tft.setTextSize(2);
     
-    // Форматируем IP адрес вручную
+    // Простой вывод IP как есть
+    char ipStr[16];
     uint32_t ip = WiFi.localIP();
-    String ipStr = String((ip >> 0) & 0xFF) + "." + 
-                   String((ip >> 8) & 0xFF) + "." + 
-                   String((ip >> 16) & 0xFF) + "." + 
-                   String((ip >> 24) & 0xFF);
+    uint8_t ip1 = (ip >> 0) & 0xFF;
+    uint8_t ip2 = (ip >> 8) & 0xFF;
+    uint8_t ip3 = (ip >> 16) & 0xFF;
+    uint8_t ip4 = (ip >> 24) & 0xFF;
     
-    yPos += 12;
-    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    Serial.print("Drawing IP: ");
+    sprintf(ipStr, "%d.%d.%d.%d", ip1, ip2, ip3, ip4);
+    tft.drawString(ipStr, 0, 24);
+    
+    Serial.print("IP Display: ");
     Serial.println(ipStr);
-    tft.drawString(ipStr, 2, yPos, 2);  // Более крупный шрифт
   } else {
-    tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-    tft.drawString("WiFi: AP", 2, yPos, 1);
-    
-    // AP IP
-    uint32_t apip = WiFi.softAPIP();
-    String apStr = String((apip >> 0) & 0xFF) + "." + 
-                   String((apip >> 8) & 0xFF) + "." + 
-                   String((apip >> 16) & 0xFF) + "." + 
-                   String((apip >> 24) & 0xFF);
-    
-    yPos += 12;
+    tft.drawString("WiFi: AP", 0, 12);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.drawString(apStr, 2, yPos, 2);
+    tft.setTextSize(2);
+    tft.drawString("192.168.4.1", 0, 24);
   }
-
-  // Статус PCA9685 (проверяем I2C)
-  yPos += 16;
-  Wire.beginTransmission(0x40);
-  pca9685Status = (Wire.endTransmission() == 0);
   
-  tft.setTextColor(pca9685Status ? TFT_GREEN : TFT_RED, TFT_BLACK);
-  tft.drawString(pca9685Status ? "PCA: OK" : "PCA: ERR", 2, yPos, 1);
-
-  // Последняя команда
-  yPos += 12;
+  // Последняя команда (маленьким шрифтом внизу)
   tft.setTextColor(TFT_MAGENTA, TFT_BLACK);
-  tft.drawString("Cmd:", 2, yPos, 1);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  String cmdDisplay = lastCommand;
-  if (cmdDisplay.length() > 16) {
-    cmdDisplay = cmdDisplay.substring(0, 16);
-  }
-  Serial.print("Drawing cmd: '");
-  Serial.print(cmdDisplay);
-  Serial.println("'");
-  tft.drawString(cmdDisplay, 32, yPos, 1);
-
-  // Режим работы
-  yPos += 12;
-  tft.setTextColor(TFT_CYAN, TFT_BLACK);
-  String modeStr = isCalibrationMode ? "CALIB" : "WORK";
-  tft.drawString(modeStr, 2, yPos, 1);
-
-  // Текущее состояние
-  yPos += 12;
-  tft.setTextColor(isDivergent ? TFT_ORANGE : TFT_GREEN, TFT_BLACK);
-  String stateStr = isDivergent ? "DIV" : "STR";
-  tft.drawString(stateStr, 2, yPos, 1);
-
-  // Текущий угол
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(String(currentLivePos) + "°", 32, yPos, 1);
+  tft.setTextSize(1);
+  tft.drawString("Cmd: " + lastCommand, 0, 110);
+  
+  Serial.print("Display - Status: ");
+  Serial.print(WiFi.status());
+  Serial.print(" | Cmd: ");
+  Serial.println(lastCommand);
 }
 
 // Выделение памяти под переменные
