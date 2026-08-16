@@ -107,31 +107,42 @@ void showNetworkStatus() {
   tft.setTextSize(1);
   tft.drawString("H0 Station", 0, 0);
   
-  // WiFi статус и IP
-  tft.setTextColor(TFT_GREEN, TFT_BLACK);
-  if (WiFi.status() == WL_CONNECTED) {
+  // Проверяем реальный IP адрес (не 0.0.0.0)
+  IPAddress staIP = WiFi.localIP();
+  uint32_t ipValue = (uint32_t)staIP;
+  
+  if (ipValue != 0) {
+    // Есть реальный IP адрес - показываем его
+    tft.setTextColor(TFT_GREEN, TFT_BLACK);
+    tft.setTextSize(1);
     tft.drawString("WiFi: OK", 0, 12);
+    
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.setTextSize(2);
     
-    // Простой вывод IP как есть
-    char ipStr[16];
-    uint32_t ip = WiFi.localIP();
-    uint8_t ip1 = (ip >> 0) & 0xFF;
-    uint8_t ip2 = (ip >> 8) & 0xFF;
-    uint8_t ip3 = (ip >> 16) & 0xFF;
-    uint8_t ip4 = (ip >> 24) & 0xFF;
+    // Формируем строку IP
+    char ipStr[20];
+    sprintf(ipStr, "%d.%d.%d.%d", 
+      (ipValue >> 0) & 0xFF,
+      (ipValue >> 8) & 0xFF,
+      (ipValue >> 16) & 0xFF,
+      (ipValue >> 24) & 0xFF);
     
-    sprintf(ipStr, "%d.%d.%d.%d", ip1, ip2, ip3, ip4);
     tft.drawString(ipStr, 0, 24);
     
-    Serial.print("IP Display: ");
+    Serial.print("Display: WiFi OK | IP: ");
     Serial.println(ipStr);
   } else {
+    // AP режим
+    tft.setTextColor(TFT_ORANGE, TFT_BLACK);
+    tft.setTextSize(1);
     tft.drawString("WiFi: AP", 0, 12);
+    
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.setTextSize(2);
     tft.drawString("192.168.4.1", 0, 24);
+    
+    Serial.println("Display: WiFi AP mode");
   }
   
   // Последняя команда (маленьким шрифтом внизу)
@@ -139,9 +150,7 @@ void showNetworkStatus() {
   tft.setTextSize(1);
   tft.drawString("Cmd: " + lastCommand, 0, 110);
   
-  Serial.print("Display - Status: ");
-  Serial.print(WiFi.status());
-  Serial.print(" | Cmd: ");
+  Serial.print("Cmd: ");
   Serial.println(lastCommand);
 }
 
