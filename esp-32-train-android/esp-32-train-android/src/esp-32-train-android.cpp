@@ -192,6 +192,10 @@ void handleWifiReset() {
 }
 
 void setup() {
+  Serial.begin(115200);
+  delay(500);
+  Serial.println("\n\nStarting H0 Station...");
+  
   pinMode(TFT_BL, OUTPUT);
   digitalWrite(TFT_BL, TFT_BACKLIGHT_ON);
 
@@ -219,10 +223,15 @@ void setup() {
 
   bool connected = connectToIntranet();
   if (!connected) {
+    Serial.println("WiFi connection failed, starting AP mode...");
     startAccessPoint();
+  } else {
+    Serial.print("Connected to WiFi: ");
+    Serial.println(WiFi.localIP());
   }
 
   showNetworkStatus();
+  Serial.println("Display initialized");
 
   // Привязка веб-страницы к серверу
   server.on("/", []() {
