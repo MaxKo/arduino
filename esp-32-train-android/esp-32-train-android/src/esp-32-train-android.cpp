@@ -9,6 +9,7 @@
 // Подключаем наши созданные модули из соседних вкладок
 #include "interface.h"
 #include "servo_control.h"
+#include "wifi_config.h"
 
 // Forward declarations for proper C++ support
 String loadSavedWifiSsid();
@@ -96,62 +97,38 @@ void startAccessPoint() {
 }
 
 void showNetworkStatus() {
-  static unsigned long lastDisplay = 0;
-  if (millis() - lastDisplay < 100) return;  // Не обновлять чаще чем 100мс
-  lastDisplay = millis();
-  
   tft.fillScreen(TFT_BLACK);
   
   // Заголовок
   tft.setTextColor(TFT_CYAN, TFT_BLACK);
+  tft.setTextSize(2);
+  tft.drawString("H0 Station", 5, 5);
+  
+  IPAddress currentIP = WiFi.localIP();
+  String ipString = (WiFi.status() == WL_CONNECTED) ? currentIP.toString() : "192.168.4.1";
+  
+  // Статус WiFi
+  tft.setTextColor(WiFi.status() == WL_CONNECTED ? TFT_GREEN : TFT_ORANGE, TFT_BLACK);
   tft.setTextSize(1);
-  tft.drawString("H0 Station", 0, 0);
+  tft.drawString(WiFi.status() == WL_CONNECTED ? "WiFi: CONNECTED" : "WiFi: ACCESS POINT", 5, 30);
   
-  // Проверяем реальный IP адрес (не 0.0.0.0)
-  IPAddress staIP = WiFi.localIP();
-  uint32_t ipValue = (uint32_t)staIP;
+  // IP Адрес - уменьшим размер, чтобы не вылезал
+  tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+  tft.setTextSize(2); // Было 3, стало 2 для надежности
+  tft.drawString(ipString, 5, 50);
   
-  if (ipValue != 0) {
-    // Есть реальный IP адрес - показываем его
-    tft.setTextColor(TFT_GREEN, TFT_BLACK);
-    tft.setTextSize(1);
-    tft.drawString("WiFi: OK", 0, 12);
-    
-    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.setTextSize(2);
-    
-    // Формируем строку IP
-    char ipStr[20];
-    sprintf(ipStr, "%d.%d.%d.%d", 
-      (ipValue >> 0) & 0xFF,
-      (ipValue >> 8) & 0xFF,
-      (ipValue >> 16) & 0xFF,
-      (ipValue >> 24) & 0xFF);
-    
-    tft.drawString(ipStr, 0, 24);
-    
-    Serial.print("Display: WiFi OK | IP: ");
-    Serial.println(ipStr);
-  } else {
-    // AP режим
-    tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-    tft.setTextSize(1);
-    tft.drawString("WiFi: AP", 0, 12);
-    
-    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.setTextSize(2);
-    tft.drawString("192.168.4.1", 0, 24);
-    
-    Serial.println("Display: WiFi AP mode");
-  }
+  // Разделительная линия
+  tft.drawFastHLine(0, 80, 240, TFT_DARKGREY);
   
-  // Последняя команда (маленьким шрифтом внизу)
+  // Команда
   tft.setTextColor(TFT_MAGENTA, TFT_BLACK);
   tft.setTextSize(1);
-  tft.drawString("Cmd: " + lastCommand, 0, 110);
+  tft.drawString("LAST COMMAND:", 5, 90);
   
-  Serial.print("Cmd: ");
-  Serial.println(lastCommand);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setTextSize(2);
+  // Если команда слишком длинная, она может вылезти. Ограничим вывод.
+  tft.drawString(lastCommand.substring(0, 15), 5, 110);
 }
 
 // Выделение памяти под переменные
@@ -164,19 +141,17 @@ String lastCommand = "Init";
 bool pca9685Status = false;
 
 String wifiConfigPageHtml(const String& message) {
-  String html = "";
-  html += "<html><head><meta name='viewport' content='width=device-width,initial-scale=1.0'></head><body style='font-family:Arial;background:#111;color:#fff;padding:24px;max-width:420px;margin:0 auto'>";
-  html += "<h2 style='color:#00ffcc'>WiFi Setup</h2>";
+  String html = String(wifiConfigHtml);
+  
+  String msgHtml = "";
   if (message.length() > 0) {
-    html += "<p style='color:#ffcc66'>" + message + "</p>";
+    msgHtml = "<div class='msg'>" + message + "</div>";
   }
-  html += "<form method='POST' action='/wifi'>";
-  html += "<div style='margin:12px 0'>SSID:<br><input name='ssid' value='" + savedWifiSsid + "' style='width:100%;padding:10px;margin-top:8px'></div>";
-  html += "<div style='margin:12px 0'>Password:<br><input type='password' name='password' value='" + savedWifiPass + "' style='width:100%;padding:10px;margin-top:8px'></div>";
-  html += "<button type='submit' style='background:#00bcd4;color:#000;padding:12px 18px;border:none;border-radius:8px;font-weight:bold;width:100%'>Save and reboot</button>";
-  html += "</form>";
-  html += "<p style='margin-top:16px'><a href='/reset' style='color:#ffb300'>Reset saved WiFi</a></p>";
-  html += "</body></html>";
+  
+  html.replace("%MESSAGE%", msgHtml);
+  html.replace("%SSID%", savedWifiSsid);
+  html.replace("%PASS%", savedWifiPass);
+  
   return html;
 }
 
